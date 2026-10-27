@@ -33,6 +33,8 @@ public class StartupRunner implements CommandLineRunner {
     // It fetches whatever 'demo.stage' property is
     private final String demoStage;
 
+    private final BookCatalog bookCatalog;
+
     private static final String EMAIL = "zigzigler@email.com";
     private static final String BOOK_TITLE = "Elements of Programming in Java";
     private static final String AUTHOR = "Zig Zigler";
@@ -46,12 +48,14 @@ public class StartupRunner implements CommandLineRunner {
                          MemberRepository memberRepository,
                          LoanRepository loanRepository,
                          TransactionTemplate transactionTemplate,
-                         @Value("${demo.stage}") String demoStage) {
+                         @Value("${demo.stage}") String demoStage,
+                         BookCatalog bookCatalog) {
         this.bookRepository = bookRepository;
         this.memberRepository = memberRepository;
         this.loanRepository = loanRepository;
         this.transactionTemplate = transactionTemplate;
         this.demoStage = demoStage;
+        this.bookCatalog = bookCatalog;
     }
 
     @Override
@@ -81,40 +85,43 @@ public class StartupRunner implements CommandLineRunner {
         //memberRepository.save(reggie); //saves one entity
     }
 
-    public void runOperations(){
-        switch (demoStage){
+    public void runOperations() {
+        switch (demoStage) {
             case "create" -> createOperation();
             case "read" -> readOperation();
             case "update" -> updateOperation();
             case "delete" -> deleteOperation();
-            case "none" -> {}
-            default -> IO.println("Unknown demo.stage '"+demoStage+"'(use none, create, read, update or delete)");
+            case "none" -> {
+            }
+            default -> IO.println("Unknown demo.stage '" + demoStage + "'(use none, create, read, update or delete)");
         }
     }
 
     private void createOperation() {
-        if (memberRepository.findByEmail(EMAIL).isPresent()) {
-            IO.println("Member already in the database; run delete first");
-            return;
-        }
-
-        transactionTemplate.executeWithoutResult(status -> {
-            Member member = new Member("James Gosling", EMAIL);
-            Book book = new Book(BOOK_TITLE, AUTHOR, PUB_YEAR, GENRE, PRICE, COPIES);
-            bookRepository.save(book);
-
-            member.addLoan(new Loan(book, member));
-            memberRepository.save(member);
-        });
-
-        if(!demoStage.equals("none")){
-            IO.println("Table rows after '"+demoStage+ "' stage");
-            printOperations();
-        }
+//        if (memberRepository.findByEmail(EMAIL).isPresent()) {
+//            IO.println("Member already in the database; run delete first");
+//            return;
+//        }
+//
+//        transactionTemplate.executeWithoutResult(status -> {
+//            Member member = new Member("James Gosling", EMAIL);
+//            Book book = new Book(BOOK_TITLE, AUTHOR, PUB_YEAR, GENRE, PRICE, COPIES);
+//            bookRepository.save(book);
+//
+//            member.addLoan(new Loan(book, member));
+//            memberRepository.save(member);
+//        });
+//
+//        if(!demoStage.equals("none")){
+//            IO.println("Table rows after '"+demoStage+ "' stage");
+//            printOperations();
+//        }
+        Book bookAdded = bookCatalog.addBook(new Book(BOOK_TITLE, AUTHOR, PUB_YEAR, GENRE, PRICE, COPIES));
+        IO.println("Book added with id "+bookAdded.getId());
     }
 
     private void readOperation() {
-
+        bookCatalog.findAllBooks().forEach(IO::println);
     }
 
     private void updateOperation() {
@@ -125,16 +132,16 @@ public class StartupRunner implements CommandLineRunner {
 
     }
 
-    private void printOperations(){
-        transactionTemplate.executeWithoutResult(status->{
-            memberRepository.findAll().forEach(m->{
-                IO.println(m.getName() +" has " + m.getLoans().size() + " loan(s)");
-                m.getLoans().forEach(l->IO.println("   borrowed "+ l.getBook().getTitle()));
+    private void printOperations() {
+        transactionTemplate.executeWithoutResult(status -> {
+            memberRepository.findAll().forEach(m -> {
+                IO.println(m.getName() + " has " + m.getLoans().size() + " loan(s)");
+                m.getLoans().forEach(l -> IO.println("   borrowed " + l.getBook().getTitle()));
             });
 
-            bookRepository.findAll().forEach(b->{
-                if (!b.getLoans().isEmpty()){
-                    IO.println(b.getTitle()+" borrowed by: "+ b.getLoans().stream().map(l->l.getMember().getName()).toList());
+            bookRepository.findAll().forEach(b -> {
+                if (!b.getLoans().isEmpty()) {
+                    IO.println(b.getTitle() + " borrowed by: " + b.getLoans().stream().map(l -> l.getMember().getName()).toList());
                 }
             });
         });
