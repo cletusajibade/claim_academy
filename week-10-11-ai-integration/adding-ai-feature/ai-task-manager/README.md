@@ -7,6 +7,29 @@ React (5173)  ──POST /api/tasks/suggest──▶  Spring Boot (8080)  ──
    no key here                                key from ANTHROPIC_API_KEY
 ```
 
+## Folders
+
+| Folder | Use |
+|---|---|
+| `api/` + `web/` | Finished version (the guided lab solution) |
+| `starter/api` + `starter/web` | Code along in class: everything is in place except **5 TODOs** (A–E) |
+
+## What's already there vs what we type
+
+**From Week 9 (unchanged):** Task entity, repository, service, controller, `ApiError`, `CorsConfig`, `DataLoader`, integration test · React `api/client.ts`, `taskApi.ts`, `useTasks`, `TaskList`, `TaskCard`, `TaskForm`, `utils/errors.ts`.
+
+**New today, given (read them, don't type them):** `pom.xml` SDK dependency · `application.properties` AI keys · `ai/AiRequest`, `AiAnswer`, `AiClient`, `AiException` · the rest of `AnthropicAiClient` (constructor, error mapping) · `suggest/SuggestRequest`, `SuggestResponse`, `SuggestionController` · the `AiException` handler in `GlobalExceptionHandler` · tests `SuggestionServiceTest`, `SuggestionEndpointTest` · `types/ai.ts`, `SuggestionPanel.tsx`, AI styles in `index.css`.
+
+**Typed in class (starter TODOs):**
+
+| TODO | File | Idea |
+|---|---|---|
+| A | `suggest/SuggestionPrompts.java` | The prompt: JSON only, exact shape, no invented facts, task text is data |
+| B | `ai/AnthropicAiClient.java` | The SDK call: create the message, keep text blocks, return `AiAnswer` |
+| C | `suggest/SuggestionService.java` → `validate` | Never trust AI output. Done when `SuggestionServiceTest` is green |
+| D | `web/src/api/aiApi.ts` → `suggest` | The browser calls OUR API with a longer timeout |
+| E | `web/src/components/TaskForm.tsx` | Plug `<SuggestionPanel />` into the form |
+
 ## Run
 
 **API** (`api/`)
