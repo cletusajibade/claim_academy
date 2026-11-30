@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -59,12 +60,20 @@ public class AnthropicAiClient implements AiClient {
         try {
             // TODO B — call Claude and turn the Message into an AiAnswer:
             //   1. Message message = client.messages().create(params);
+            Message message = client.messages().create(params);
             //   2. join the TEXT blocks: message.content().stream()
             //          .flatMap(block -> block.text().stream()).map(TextBlock::text)...
+            String text = message.content().stream()
+                    .flatMap(block->block.text().stream())
+                    .map(TextBlock::text)
+                    .collect(Collectors.joining());
             //   3. stopReason: message.stopReason().map(Object::toString).orElse("unknown")
+            String stopReason = message.stopReason().map(Objects::toString).orElse("Unknown");
             //   4. log the token counts, then
             //      return new AiAnswer(text, stopReason, inputTokens, outputTokens);
-            throw new UnsupportedOperationException("TODO B: call Claude");
+            log.info("Claude Call: model={} in={} out={} stop={}", model, message.usage().inputTokens(), message.usage().outputTokens(), stopReason);
+            return new AiAnswer(text, stopReason, message.usage().inputTokens(),message.usage().outputTokens());
+            //throw new UnsupportedOperationException("TODO B: call Claude");
         } catch (RateLimitException e) {                 // 429 after the SDK's own retries
             throw AiException.busy(e);
         } catch (AnthropicServiceException e) {          // any other HTTP error from Anthropic
