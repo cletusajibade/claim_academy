@@ -4,6 +4,7 @@ import com.claimacademy.taskmanager.ai.AiAnswer;
 import com.claimacademy.taskmanager.ai.AiClient;
 import com.claimacademy.taskmanager.ai.AiException;
 import com.claimacademy.taskmanager.ai.AiRequest;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,48 @@ public class SuggestionService {
         //   6. fewer than COUNT non-blank, unique items ≤ MAX_LENGTH
         //                                                 → "expected 3 usable subtasks, got N"
         // Then return the first COUNT items.
-        throw AiException.badOutput("TODO C: validation not written yet");
+        //throw AiException.badOutput("TODO C: validation not written yet");
+
+        if (answer.truncated()) {
+            throw AiException.badOutput("the answer was cut off");
+        }
+
+        String text = answer.text() == null ? "" : answer.text().strip();
+        if (text.isEmpty()) {
+            throw AiException.badOutput("the answer was empty");
+        }
+
+        JsonNode subtasks;
+        try {
+            int start = text.indexOf('{');
+            int end = text.indexOf('}');
+
+            if (start < 0 || end < start) {
+                throw AiException.badOutput("no JSON in the answer");
+            }
+
+            subtasks = objectMapper.readTree(text.substring(start, end + 1)).path("subtasks");
+
+        } catch (JsonProcessingException e) {
+            throw AiException.badOutput("The JSON was invalid");
+        }
+
+        if (!subtasks.isArray()) {
+            throw AiException.badOutput("no subtasks list");
+        }
+
+        Set<String> clean = new LinkedHashSet<>(); // keeps the order, drops duplicates
+        for (JsonNode item : subtasks) {
+            String value = item.isTextual() ? item.asText().strip() : "";
+            if(!value.isEmpty() && value.length() <=MAX_LENGTH){
+                clean.add(value);
+            }
+        }
+
+        if(clean.size()<COUNT){
+            throw AiException.badOutput("expected " + COUNT + " usable subtasks, got " + clean.size());
+        }
+
+        return new ArrayList<>(clean).subList(0, COUNT);
     }
 }

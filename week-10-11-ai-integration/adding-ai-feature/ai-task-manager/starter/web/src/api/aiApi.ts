@@ -1,6 +1,7 @@
 // TODO D: uncomment this import when you write suggest()
 // import { api } from './client';
 import type { SuggestRequest, SuggestResponse } from '../types/ai';
+import { api } from './client';
 
 /**
  * The browser calls OUR Spring Boot API, never api.anthropic.com.
@@ -8,9 +9,11 @@ import type { SuggestRequest, SuggestResponse } from '../types/ai';
  */
 export const aiApi = {
   async suggest(request: SuggestRequest): Promise<SuggestResponse> {
-    // TODO D — POST the request to '/tasks/suggest' with the shared axios `api`
+    // TODO D: Complete — POST the request to '/tasks/suggest' with the shared axios `api`
     //   - AI calls are slow: pass { timeout: 45_000 } as the third argument
+    const { data } = await api.post<SuggestResponse>('/tasks/suggest', request, { timeout: 45_000 });
+    return data;
     //   - return the response data (typed as SuggestResponse)
-    throw new Error('TODO D: not written yet: ' + request.title);
+    //throw new Error('TODO D: not written yet: ' + request.title);
   },
 };
