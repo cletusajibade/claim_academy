@@ -98,7 +98,7 @@ export default function TaskForm({ onCreate }: Props) {
         title={title}
         description={description}
         onUse={(subtask) =>
-          onCreate({ title: submitting, dueDate: dueDate || null })
+          onCreate({ title: subtask, dueDate: dueDate || null })
         }
       />
     </form>
