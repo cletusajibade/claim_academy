@@ -1,0 +1,74 @@
+package com.claimacademy.taskmanager.help;
+
+import com.claimacademy.taskmanager.ai.AiException;
+import com.claimacademy.taskmanager.ai.advisor.PiiRedactionAdvisor;
+import com.claimacademy.taskmanager.safety.PiiRedactor;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
+import org.springframework.ai.rag.generation.augmentation.ContextualQueryAugmenter;
+import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Answers questions about the team handbook with RAG (Retrieval-Augmented Generation):
+ *
+ *   question → [PII advisor] → [RAG advisor: embed the question, find similar chunks,
+ *              put them in the prompt] → Claude answers from those chunks → answer + sources
+ */
+@Service
+public class HelpService {
+
+    private final ChatClient chatClient;
+
+    public HelpService(ChatClient chatClient, VectorStore handbookStore, PiiRedactor redactor,
+                       @Value("${app.help.similarity-threshold:0.45}") double similarityThreshold,
+                       @Value("${app.help.top-k:4}") int topK) {
+        // >> TODO B: build the RAG advisor
+        //    RetrievalAugmentationAdvisor.builder()
+        //      .documentRetriever(VectorStoreDocumentRetriever.builder()
+        //              .vectorStore(handbookStore).similarityThreshold(similarityThreshold).topK(topK).build())
+        //      .queryAugmenter(ContextualQueryAugmenter.builder().allowEmptyContext(false).build())
+        //      .build()
+        //    and add it after the PII advisor below.
+
+        this.chatClient = chatClient.mutate()
+                .defaultSystem("You answer questions about the team handbook of a software company. "
+                        + "Be brief: at most 4 sentences.")
+                .defaultAdvisors(new PiiRedactionAdvisor(redactor))        // TODO B: , rag
+                .build();
+    }
+
+    public HelpAnswer ask(String question) {
+        ChatResponse response = chatClient.prompt()
+                .user(question)
+                .options(ChatOptions.builder().maxTokens(400))
+                .call()
+                .chatResponse();
+
+        String answer = response == null || response.getResult() == null ? null
+                : response.getResult().getOutput().getText();
+        if (answer == null || answer.isBlank()) {
+            throw AiException.badOutput("the answer was empty");
+        }
+        return new HelpAnswer(answer.strip(), sourcesOf(response));
+    }
+
+    /** The chunks the RAG advisor put in the prompt are in the response metadata: show where they came from. */
+    private static List<String> sourcesOf(ChatResponse response) {
+        // >> TODO C: read the List<Document> stored under RetrievalAugmentationAdvisor.DOCUMENT_CONTEXT
+        //    in response.getMetadata(). Return each document's "source" metadata, without duplicates.
+        //    (null → empty list)
+        return List.of();
+    }
+
+    public record HelpAnswer(String answer, List<String> sources) {
+    }
+}
