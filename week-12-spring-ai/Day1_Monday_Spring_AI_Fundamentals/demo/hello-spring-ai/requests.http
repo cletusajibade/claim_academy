@@ -1,0 +1,19 @@
+### Run the app first (ANTHROPIC_API_KEY set), then click the green arrows in IntelliJ.
+
+### ② simplest call
+GET http://localhost:8080/hello?message=What is Spring Boot in one sentence?
+
+### ③ prompt template with a parameter
+GET http://localhost:8080/joke?topic=NullPointerException
+
+### ④ streaming (watch the words arrive)
+GET http://localhost:8080/stream?message=Explain dependency injection to a beginner
+
+### ⑤ metadata: tokens, model, finish reason (40 tokens is too small on purpose: look for TRUNCATED)
+GET http://localhost:8080/details?message=List the SOLID principles&maxTokens=40
+
+### ⑤ again with room to finish: COMPLETED
+GET http://localhost:8080/details?message=List the SOLID principles&maxTokens=400
+
+### the low-level ChatModel
+GET http://localhost:8080/low-level?message=What is a JVM?

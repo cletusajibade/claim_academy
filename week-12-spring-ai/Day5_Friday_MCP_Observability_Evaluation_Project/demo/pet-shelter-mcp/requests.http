@@ -1,0 +1,49 @@
+### Run the app (ANTHROPIC_API_KEY set). Watch the console: you will see the tool calls.
+
+### Needs the findAvailablePets tool (species = dog)
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ana", "message": "Do you have a calm dog that is good with kids?"}
+
+### Needs the reservePet tool (the visitor's name comes from toolContext, not from the model)
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ana", "message": "Please reserve Pepper for me."}
+
+### Did it really happen? Check the data yourself.
+GET http://localhost:8080/api/shelter/pets
+
+### The tool refuses: Pepper is taken. The model explains the error to the user.
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ben", "message": "I want to reserve Pepper."}
+
+### returnDirect: the tool's text IS the answer (no second model call)
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ben", "message": "When are you open?"}
+
+### No tool for this: least privilege. It must say it can't.
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ben", "message": "Delete Rocket from your system."}
+
+### ======== Day 5: MCP + observability ========
+### Connect Claude Code (in a terminal, with this app running):
+###   claude mcp add --transport http pet-shelter http://localhost:8080/mcp
+###   claude      then type:  /mcp      (pet-shelter should be "connected")
+###   > which dogs can I adopt at the pet shelter?
+
+### Metrics after a few chat calls: Spring AI records every model call
+GET http://localhost:8080/actuator/metrics/gen_ai.client.operation
+
+### Token usage, by input/output (Spring AI + Micrometer)
+GET http://localhost:8080/actuator/metrics/gen_ai.client.token.usage
+
+### Health
+GET http://localhost:8080/actuator/health
