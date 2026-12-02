@@ -1,0 +1,58 @@
+### Run the app (ANTHROPIC_API_KEY set). Watch the console: you will see the tool calls.
+
+### Needs the findAvailablePets tool (species = dog)
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ana", "message": "Do you have a calm dog that is good with kids?"}
+
+### Needs the reservePet tool (the visitor's name comes from toolContext, not from the model)
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ana", "message": "Please reserve Pepper for me."}
+
+### Did it really happen? Check the data yourself.
+GET http://localhost:8080/api/shelter/pets
+
+### The tool refuses: Pepper is taken. The model explains the error to the user.
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ben", "message": "I want to reserve Pepper."}
+
+### returnDirect: the tool's text IS the answer (no second model call)
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ben", "message": "When are you open?"}
+
+### No tool for this: least privilege. It must say it can't.
+POST http://localhost:8080/api/shelter/chat
+Content-Type: application/json
+
+{"visitor": "Ben", "message": "Delete Rocket from your system."}
+
+### ======== Day 4: RAG ========
+### The first start downloads the embedding model once (needs internet, about a minute).
+
+### Retrieval only: which chunks are closest? (look at the scores)
+GET http://localhost:8080/api/shelter/search?q=How much does it cost to adopt a dog?
+
+### Full RAG answer + sources
+POST http://localhost:8080/api/shelter/ask
+Content-Type: application/json
+
+{"question": "How much does it cost to adopt a dog, and is there a discount for seniors?"}
+
+### The answer is in a document, not in the model's training data
+POST http://localhost:8080/api/shelter/ask
+Content-Type: application/json
+
+{"question": "Can my 16-year-old volunteer?"}
+
+### Not in the documents: it should say it does not know (no made-up answer)
+POST http://localhost:8080/api/shelter/ask
+Content-Type: application/json
+
+{"question": "Do you take parrots?"}
