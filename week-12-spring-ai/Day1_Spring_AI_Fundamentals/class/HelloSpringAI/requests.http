@@ -1,0 +1,20 @@
+### GET request to example server
+GET http://localhost:8080/hello?message=Generate project ideas for our company
+
+###
+
+GET http://localhost:8080/joke?topic=Java
+
+###
+
+GET http://localhost:8080/stream?message=Explain dependency injecttion
+
+###
+
+GET http://localhost:8080/details?maxTokens=500
+
+###
+
+GET http://localhost:8080/low-level?message=What is a JVM
+
+###
