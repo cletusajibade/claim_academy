@@ -20,7 +20,7 @@ public class CachingAiClient implements AiClient {
     private final UsageTracker tracker;
     private final Duration ttl;
     private final Clock clock;
-    private final Map<AiRequest, Entry> cache;
+    private final Map<AiRequest, CacheEntry> cache;
 
     public CachingAiClient(AiClient next, UsageTracker tracker, int maxEntries, Duration ttl, Clock clock) {
         this.next = next;
@@ -30,7 +30,7 @@ public class CachingAiClient implements AiClient {
         // LinkedHashMap in access order = a tiny LRU cache: the oldest entry is dropped when full
         this.cache = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<AiRequest, Entry> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<AiRequest, CacheEntry> eldest) {
                 return size() > maxEntries;
             }
         };
@@ -39,7 +39,7 @@ public class CachingAiClient implements AiClient {
     @Override
     public AiAnswer complete(AiRequest request) {     // AiRequest is a record: equals/hashCode come free
         synchronized (cache) {
-            Entry hit = cache.get(request);
+            CacheEntry hit = cache.get(request);
             if (hit != null && hit.expires().isAfter(clock.instant())) {
                 tracker.recordCacheHit();
                 return hit.answer();
@@ -47,7 +47,7 @@ public class CachingAiClient implements AiClient {
         }
         AiAnswer answer = next.complete(request);
         synchronized (cache) {
-            cache.put(request, new Entry(answer, clock.instant().plus(ttl)));
+            cache.put(request, new CacheEntry(answer, clock.instant().plus(ttl)));
         }
         return answer;
     }
@@ -62,6 +62,6 @@ public class CachingAiClient implements AiClient {
         return next.countInputTokens(request);
     }
 
-    private record Entry(AiAnswer answer, Instant expires) {
+    private record CacheEntry(AiAnswer answer, Instant expires) {
     }
 }
