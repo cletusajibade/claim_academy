@@ -44,3 +44,7 @@ build/
 !.env.example
 
 node_modules/
+
+# Teaching notes (kept local, not tracked)
+*_Teaching_Notes.docx
+.~lock.*_Teaching_Notes.docx#
