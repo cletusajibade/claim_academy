@@ -33,7 +33,7 @@ public class ChatController {
     public ChatReply chat(@Valid @RequestBody ChatMessage message) {
         String reply = chatClient.prompt()
                 .user(message.message())
-                .advisors(SessionAdvisors.session(message.sessionId()))           // WHICH conversation
+                .advisors(SessionAdvisors.session(message.sessionId()))  // WHICH conversation
                 .call()
                 .content();
         return new ChatReply(reply);

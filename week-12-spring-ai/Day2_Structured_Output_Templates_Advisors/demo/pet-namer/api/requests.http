@@ -39,3 +39,6 @@ POST http://localhost:8080/api/chat
 Content-Type: application/json
 
 {"sessionId": "demo-2", "message": "Make them all start with B"}
+
+###
+
