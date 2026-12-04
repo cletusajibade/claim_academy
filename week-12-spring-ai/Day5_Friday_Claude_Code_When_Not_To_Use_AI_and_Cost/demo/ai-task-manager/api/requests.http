@@ -4,7 +4,7 @@ Content-Type: application/json
 
 {"title": "Renew the domain", "dueDate": "2026-12-20", "priority": "HIGH"}
 
-### Unknown priority → 400
+### Unknown priority → 400 with fieldErrors.priority
 POST http://localhost:8080/api/tasks
 Content-Type: application/json
 
