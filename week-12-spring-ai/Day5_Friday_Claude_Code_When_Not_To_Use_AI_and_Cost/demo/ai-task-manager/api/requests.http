@@ -1,3 +1,15 @@
+### Create a task with a priority (LOW, MEDIUM or HIGH; left out → MEDIUM)
+POST http://localhost:8080/api/tasks
+Content-Type: application/json
+
+{"title": "Renew the domain", "dueDate": "2026-12-20", "priority": "HIGH"}
+
+### Unknown priority → 400
+POST http://localhost:8080/api/tasks
+Content-Type: application/json
+
+{"title": "Renew the domain", "priority": "URGENT"}
+
 ### Week 10 Thu — Improve description, streaming, PII, rate limits
 
 ### Non-streaming improve

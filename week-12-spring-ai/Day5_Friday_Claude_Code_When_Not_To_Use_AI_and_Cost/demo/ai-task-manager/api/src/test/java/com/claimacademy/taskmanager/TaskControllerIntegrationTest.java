@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -26,6 +27,59 @@ class TaskControllerIntegrationTest {
         mockMvc.perform(get("/api/tasks"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(4));
+    }
+
+    @Test
+    void listsOpenTasksByPriorityThenDueDate() throws Exception {
+        // Seed data: open = Wire React (MEDIUM), Configure CORS (LOW), Book exam (HIGH); done task last
+        mockMvc.perform(get("/api/tasks"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].priority").value("HIGH"))
+                .andExpect(jsonPath("$[1].priority").value("MEDIUM"))
+                .andExpect(jsonPath("$[2].priority").value("LOW"))
+                .andExpect(jsonPath("$[3].completed").value(true));
+    }
+
+    @Test
+    @Transactional // roll back, so listsSeededTasks still sees exactly the 4 seeded tasks
+    void createWithoutPriorityDefaultsToMedium() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"No priority given\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priority").value("MEDIUM"));
+    }
+
+    @Test
+    @Transactional
+    void createWithPriorityKeepsIt() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Urgent thing\",\"priority\":\"HIGH\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priority").value("HIGH"));
+    }
+
+    @Test
+    @Transactional
+    void undatedTaskComesAfterDatedTasksOfSamePriority() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Someday\",\"priority\":\"HIGH\"}"))
+                .andExpect(status().isCreated());
+        // Seeded HIGH task "Book AWS CLF-C02 exam" has a due date, so it stays first
+        mockMvc.perform(get("/api/tasks"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Book AWS CLF-C02 exam"))
+                .andExpect(jsonPath("$[1].title").value("Someday"));
+    }
+
+    @Test
+    void rejectsUnknownPriority() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Bad\",\"priority\":\"URGENT\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

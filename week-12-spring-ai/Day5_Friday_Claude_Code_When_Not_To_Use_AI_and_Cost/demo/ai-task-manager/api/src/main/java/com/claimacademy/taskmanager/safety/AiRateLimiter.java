@@ -1,5 +1,6 @@
 package com.claimacademy.taskmanager.safety;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,7 @@ public class AiRateLimiter {
     private final Clock clock;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
+    @Autowired // two constructors: tell Spring which one to use
     public AiRateLimiter(@Value("${app.ai.max-calls-per-minute:5}") int maxPerMinute) {
         this(maxPerMinute, Clock.systemUTC());
     }

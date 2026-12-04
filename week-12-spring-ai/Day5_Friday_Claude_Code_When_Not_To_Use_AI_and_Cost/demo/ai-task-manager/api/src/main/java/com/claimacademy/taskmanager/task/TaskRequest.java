@@ -14,6 +14,9 @@ public record TaskRequest(
         @Size(max = 500, message = "Description must be at most 500 characters")
         String description,
 
-        LocalDate dueDate
+        LocalDate dueDate,
+
+        /** Optional: null means MEDIUM on create, and "keep the current value" on update. */
+        Priority priority
 ) {
 }

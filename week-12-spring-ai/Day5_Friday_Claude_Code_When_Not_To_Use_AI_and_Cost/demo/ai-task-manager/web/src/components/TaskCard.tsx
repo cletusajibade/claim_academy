@@ -30,7 +30,10 @@ export default function TaskCard({ task, onToggle, onDelete }: Props) {
   return (
     <div className={`card task ${task.completed ? 'done' : ''}`}>
       <div>
-        <h3>{task.title}</h3>
+        <h3>
+          {task.title}{' '}
+          <span className={`priority priority-${task.priority.toLowerCase()}`}>{task.priority}</span>
+        </h3>
         {task.description && <p style={{ margin: '4px 0' }}>{task.description}</p>}
         <span className={overdue ? 'overdue' : 'muted'}>
           {task.dueDate ? `Due ${task.dueDate}${overdue ? ' (overdue)' : ''}` : 'No due date'}

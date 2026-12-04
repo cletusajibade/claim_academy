@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { TaskRequest } from '../types/task';
+import { PRIORITIES, type Priority, type TaskRequest } from '../types/task';
 import { getErrorMessage, getFieldErrors } from '../utils/errors';
 import ImprovePanel from './ImprovePanel';
 import SuggestionPanel from './SuggestionPanel';
@@ -12,6 +12,7 @@ export default function TaskForm({ onCreate }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [priority, setPriority] = useState<Priority>('MEDIUM');
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -27,10 +28,11 @@ export default function TaskForm({ onCreate }: Props) {
     setFieldErrors({});
     setFormError(null);
     try {
-      await onCreate({ title: title.trim(), description: description.trim() || undefined, dueDate: dueDate || null });
+      await onCreate({ title: title.trim(), description: description.trim() || undefined, dueDate: dueDate || null, priority });
       setTitle('');
       setDescription('');
       setDueDate('');
+      setPriority('MEDIUM');
     } catch (err) {
       // …but the server is the source of truth: show its validation messages too
       setFieldErrors(getFieldErrors(err));
@@ -54,6 +56,14 @@ export default function TaskForm({ onCreate }: Props) {
           <label htmlFor="dueDate">Due date</label>
           <input id="dueDate" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
+        <div className="field">
+          <label htmlFor="priority">Priority</label>
+          <select id="priority" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
+            {PRIORITIES.map((p) => (
+              <option key={p} value={p}>{p.charAt(0) + p.slice(1).toLowerCase()}</option>
+            ))}
+          </select>
+        </div>
         <div className="field full">
           <label htmlFor="description">Description</label>
           <textarea id="description" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
@@ -70,7 +80,7 @@ export default function TaskForm({ onCreate }: Props) {
       <SuggestionPanel
         title={title}
         description={description}
-        onUse={(subtask) => onCreate({ title: subtask, dueDate: dueDate || null })}
+        onUse={(subtask) => onCreate({ title: subtask, dueDate: dueDate || null, priority })}
       />
     </form>
   );

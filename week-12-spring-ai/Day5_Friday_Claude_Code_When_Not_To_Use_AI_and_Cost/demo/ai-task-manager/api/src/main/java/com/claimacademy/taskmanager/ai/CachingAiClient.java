@@ -30,7 +30,7 @@ public class CachingAiClient implements AiClient {
         // LinkedHashMap in access order = a tiny LRU cache: the oldest entry is dropped when full
         this.cache = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
-            protected boolean removeEldestEntry(Map.Entry<AiRequest, Entry> eldest) {
+            protected boolean removeEldestEntry(Map.Entry<AiRequest, CachingAiClient.Entry> eldest) {
                 return size() > maxEntries;
             }
         };

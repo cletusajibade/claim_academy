@@ -18,7 +18,7 @@ public class TaskService {
 
     @Transactional(readOnly = true)
     public List<TaskResponse> findAll() {
-        return taskRepository.findAllByOrderByCompletedAscDueDateAsc()
+        return taskRepository.findAllSorted()
                 .stream()
                 .map(TaskResponse::from)
                 .toList();
@@ -31,6 +31,7 @@ public class TaskService {
 
     public TaskResponse create(TaskRequest request) {
         Task task = new Task(request.title().trim(), request.description(), request.dueDate());
+        task.setPriority(request.priority() == null ? Priority.MEDIUM : request.priority());
         return TaskResponse.from(taskRepository.save(task));
     }
 
@@ -39,6 +40,9 @@ public class TaskService {
         task.setTitle(request.title().trim());
         task.setDescription(request.description());
         task.setDueDate(request.dueDate());
+        if (request.priority() != null) {
+            task.setPriority(request.priority());
+        }
         return TaskResponse.from(task); // dirty checking saves on commit
     }
 

@@ -10,6 +10,7 @@ public record TaskResponse(
         String description,
         LocalDate dueDate,
         boolean completed,
+        Priority priority,
         Instant createdAt
 ) {
     public static TaskResponse from(Task task) {
@@ -19,6 +20,7 @@ public record TaskResponse(
                 task.getDescription(),
                 task.getDueDate(),
                 task.isCompleted(),
+                task.getPriority(),
                 task.getCreatedAt());
     }
 }

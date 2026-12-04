@@ -38,6 +38,10 @@ nav.topnav .spacer { flex: 1; }
 .task.done h3 { text-decoration: line-through; color: var(--muted); }
 .task h3 { margin: 0 0 4px; }
 .overdue { color: var(--danger); font-weight: 600; }
+.priority { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .03em; vertical-align: middle; text-decoration: none; }
+.priority-high { background: #fdecea; color: #b3261e; border: 1px solid #f5c2bd; }
+.priority-medium { background: #fff8e6; color: #8a5a00; border: 1px solid #f5d98b; }
+.priority-low { background: #eef2f7; color: var(--muted); border: 1px solid var(--border); }
 .form-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
 .form-grid .full { grid-column: 1 / -1; }
 .banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; background: #fdecea; border: 1px solid #f5c2bd; color: var(--danger); }
