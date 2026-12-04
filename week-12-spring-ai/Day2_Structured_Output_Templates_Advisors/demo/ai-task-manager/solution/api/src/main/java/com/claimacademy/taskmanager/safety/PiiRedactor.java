@@ -27,7 +27,7 @@ public class PiiRedactor {
         clean = SSN.matcher(clean).replaceAll("[SSN]");
         clean = PHONE.matcher(clean).replaceAll("[PHONE]");
         return new Result(clean, !clean.equals(text));
-    }
+}
 
     public record Result(String text, boolean changed) {
     }
