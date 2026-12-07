@@ -24,7 +24,7 @@ GET http://localhost:8080/api/search?q=How much time off do I get?
 GET http://localhost:8080/api/search?q=Where does my kitten like to nap?
 
 ### topK = how many; threshold = how similar at least. Try 0.0, then 0.3, then 0.6
-GET http://localhost:8080/api/search?q=Should I take a raincoat?&topK=5&threshold=0.3
+GET http://localhost:8080/api/search?q=Should I take a raincoat?&topK=5&threshold=0.0
 
 ### Nothing in our "database" is about this → with a threshold, NO results (this is how RAG says "I don't know")
 GET http://localhost:8080/api/search?q=What is the capital of France?&threshold=0.4

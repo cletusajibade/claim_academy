@@ -1,0 +1,6 @@
+### POST request
+POST http://localhost:8080/api/notes
+
+{"text":"I love pizza with extra cheese", "tag":"food"}
+
+###
