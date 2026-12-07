@@ -30,19 +30,21 @@ public class NotesController {
     public List<Hit> search(@RequestParam String q,
                             @RequestParam(defaultValue = "3") int topK,
                             @RequestParam(defaultValue = "0.0") double threshold) {
-        return store.similaritySearch(SearchRequest.builder()
-                        .query(q)
-                        .topK(topK)
-                        .similarityThreshold(threshold)
-                        .build()).stream()
-                .map(doc -> new Hit(doc.getText(), doc.getMedia(), doc.getScore()))
+        return store.similaritySearch(
+                        SearchRequest.builder()
+                                .query(q)
+                                .topK(topK)
+                                .similarityThreshold(threshold)
+                                .build())
+                .stream()
+                .map(doc -> new Hit(doc.getText(), doc.getMetadata().get("tag"), doc.getScore()))
                 .toList();
 
     }
 
     @GetMapping("/compare")
-    public Comparison compare(@RequestParam String a, @RequestParam String b){
-        double score  = SimpleVectorStore.EmbeddingMath.cosineSimilarity(embeddingModel.embed(a), embeddingModel.embed(b));
+    public Comparison compare(@RequestParam String a, @RequestParam String b) {
+        double score = SimpleVectorStore.EmbeddingMath.cosineSimilarity(embeddingModel.embed(a), embeddingModel.embed(b));
         return new Comparison(a, b, score);
     }
 
