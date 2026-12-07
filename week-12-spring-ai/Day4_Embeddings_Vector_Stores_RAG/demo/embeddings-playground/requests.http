@@ -1,0 +1,30 @@
+### No API key needed. The first start downloads the embedding model once (about 90 MB).
+
+### ===== STEP 1: text → numbers =====
+GET http://localhost:8080/api/embed?text=My cat loves cardboard boxes
+
+### Any text, short or long, gives the SAME number of dimensions (384 for this model)
+GET http://localhost:8080/api/embed?text=Hi
+
+### ===== STEP 2: how close are two meanings? =====
+### Same meaning, almost no shared words → HIGH
+GET http://localhost:8080/api/similarity?a=How much time off do I get?&b=Full-time employees get 20 vacation days per year.
+
+### Shared words, different meaning → LOWER than you might expect
+GET http://localhost:8080/api/similarity?a=The bank of the river was muddy.&b=The bank approved my loan.
+
+### Unrelated → LOW
+GET http://localhost:8080/api/similarity?a=My cat sleeps all day.&b=The stock market fell sharply today.
+
+### ===== STEP 3: search by meaning =====
+### Finds the work sentences without the words "vacation" or "leave"
+GET http://localhost:8080/api/search?q=How much time off do I get?
+
+### "kitten" is not in any sentence: finds the cat anyway
+GET http://localhost:8080/api/search?q=Where does my kitten like to nap?
+
+### topK = how many; threshold = how similar at least. Try 0.0, then 0.3, then 0.6
+GET http://localhost:8080/api/search?q=Should I take a raincoat?&topK=5&threshold=0.3
+
+### Nothing in our "database" is about this → with a threshold, NO results (this is how RAG says "I don't know")
+GET http://localhost:8080/api/search?q=What is the capital of France?&threshold=0.4

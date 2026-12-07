@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd '/Users/cletusajibade/DEV/Claim_Academy/week-12-spring-ai/Day5_Friday_Claude_Code_When_Not_To_Use_AI_and_Cost/demo/ai-task-manager/api' && set -a && . '/Users/cletusajibade/DEV/Claim_Academy/week-12-spring-ai/Day5_Friday_Claude_Code_When_Not_To_Use_AI_and_Cost/demo/ai-task-manager/api/.env' && set +a && test -n \"$ANTHROPIC_API_KEY\" && echo 'ANTHROPIC_API_KEY loaded from .env' && exec mvn spring-boot:run"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/cletusajibade/DEV/Claim_Academy/week-12-spring-ai/Day5_Friday_Claude_Code_When_Not_To_Use_AI_and_Cost/demo/ai-task-manager/web",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    }
+  ]
+}

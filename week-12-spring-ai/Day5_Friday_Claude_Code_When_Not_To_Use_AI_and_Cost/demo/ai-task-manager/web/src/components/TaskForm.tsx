@@ -47,14 +47,10 @@ export default function TaskForm({ onCreate }: Props) {
       <h2>New task</h2>
       {formError && <div className="banner">{formError}</div>}
       <div className="form-grid">
-        <div className="field">
+        <div className="field full">
           <label htmlFor="title">Title *</label>
           <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           {fieldErrors.title && <span className="error">{fieldErrors.title}</span>}
-        </div>
-        <div className="field">
-          <label htmlFor="dueDate">Due date</label>
-          <input id="dueDate" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="priority">Priority</label>
@@ -63,6 +59,10 @@ export default function TaskForm({ onCreate }: Props) {
               <option key={p} value={p}>{p.charAt(0) + p.slice(1).toLowerCase()}</option>
             ))}
           </select>
+        </div>
+        <div className="field">
+          <label htmlFor="dueDate">Due date</label>
+          <input id="dueDate" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
         <div className="field full">
           <label htmlFor="description">Description</label>
