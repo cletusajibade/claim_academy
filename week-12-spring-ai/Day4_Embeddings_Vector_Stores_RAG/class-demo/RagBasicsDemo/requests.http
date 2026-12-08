@@ -1,0 +1,54 @@
+### Needs ANTHROPIC_API_KEY in the environment (Claude writes the answers).
+### The first start downloads the local embedding model once (about 90 MB).
+### The store starts EMPTY: add the facts first.
+
+### ===== STEP 2: teach the app our facts =====
+POST http://localhost:8080/api/facts
+Content-Type: application/json
+
+{"text": "Sunny Bakery opens at 7 AM on weekdays and 8 AM on weekends.", "source": "hours"}
+
+###
+POST http://localhost:8080/api/facts
+Content-Type: application/json
+
+{"text": "Free delivery within 3 miles for orders over 25 dollars.", "source": "delivery"}
+
+###
+POST http://localhost:8080/api/facts
+Content-Type: application/json
+
+{"text": "Our sourdough bread rises for 36 hours before baking.", "source": "bread"}
+
+###
+POST http://localhost:8080/api/facts
+Content-Type: application/json
+
+{"text": "We bake gluten-free muffins and gluten-free bread every day.", "source": "gluten-free"}
+
+###
+POST http://localhost:8080/api/facts
+Content-Type: application/json
+
+{"text": "Unopened items can be returned within 2 days for a full refund.", "source": "returns"}
+
+### ===== STEP 3: Claude WITHOUT our facts (it can't know, it may guess) =====
+GET http://localhost:8080/api/ask/plain?q=Do you deliver?
+
+###
+GET http://localhost:8080/api/ask/plain?q=What time do you open on weekends?
+
+### ===== STEP 4 + 5: Claude WITH our facts (RAG) =====
+GET http://localhost:8080/api/ask?q=Do you deliver?
+
+###
+GET http://localhost:8080/api/ask?q=Can I get free delivery if I order 30 dollars?
+
+### No shared words with the fact ("gluten-free"): found by MEANING
+GET http://localhost:8080/api/ask?q=Do you have anything for people who can't eat wheat?
+
+### No shared words with the fact ("gluten-free"): found by MEANING
+GET http://localhost:8080/api/ask?q=Do you have anything for people who want gluten-free diet?
+
+### ===== STEP 6: nothing matches → "I don't know" instead of a guess =====
+GET http://localhost:8080/api/ask?q=Do you sell pizza?
