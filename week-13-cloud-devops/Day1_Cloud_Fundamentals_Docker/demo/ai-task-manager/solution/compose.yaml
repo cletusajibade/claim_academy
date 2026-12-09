@@ -1,0 +1,50 @@
+# =====================================================================
+# The whole app on your laptop with ONE command (Week 13 Day 1):
+#   docker compose up --build        then open http://localhost:3000
+# Needs ANTHROPIC_API_KEY in your shell or in a .env file next to this file (never committed).
+# =====================================================================
+services:
+
+  # PostgreSQL: the same database engine we use on AWS (RDS)
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: taskdb
+      POSTGRES_USER: taskapp
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-localdev}
+    volumes:
+      - db-data:/var/lib/postgresql/data      # the data survives "docker compose down"
+    healthcheck:                                # "healthy" = ready to accept connections
+      test: ["CMD-SHELL", "pg_isready -U taskapp -d taskdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Spring Boot API, built from api/Dockerfile
+  api:
+    build: ./api
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/taskdb   # "db" = the service name above
+      DB_USERNAME: taskapp
+      DB_PASSWORD: ${DB_PASSWORD:-localdev}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}    # from your shell or .env
+    volumes:
+      - model-cache:/app/model-cache            # embedding model downloaded once
+    depends_on:
+      db:
+        condition: service_healthy              # wait until Postgres is ready
+    ports:
+      - "8080:8080"                             # optional: lets you call the API directly while learning
+
+  # React app + nginx, built from web/Dockerfile
+  web:
+    build: ./web
+    ports:
+      - "3000:80"                               # http://localhost:3000 → port 80 in the container
+    depends_on:
+      - api
+
+volumes:
+  db-data:
+  model-cache:

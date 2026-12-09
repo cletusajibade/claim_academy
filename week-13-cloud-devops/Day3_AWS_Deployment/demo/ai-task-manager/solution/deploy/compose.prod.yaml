@@ -1,0 +1,51 @@
+# =====================================================================
+# Production on the EC2 server (Week 13 Day 3), in /opt/taskmanager.
+# Differences with the laptop compose.yaml:
+#   - images are PULLED from ghcr.io (built by the pipeline), not built here
+#   - the database is AWS RDS, not a container
+#   - Caddy in front: the only container with public ports, HTTPS with Let's Encrypt
+#   - restart: unless-stopped (back after a crash or a reboot)
+# Values come from /opt/taskmanager/.env (only on the server, never in git) and TAG (deploy.sh).
+# =====================================================================
+services:
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"        # Let's Encrypt checks port 80; Caddy redirects every visitor to https
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data          # certificates: keep them, or Let's Encrypt limits will hit you
+      - caddy-config:/config
+    depends_on:
+      - web
+
+  web:
+    image: ghcr.io/${GITHUB_OWNER}/task-manager-web:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  api:
+    image: ghcr.io/${GITHUB_OWNER}/task-manager-api:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: ${DB_URL}                       # jdbc:postgresql://<rds-endpoint>:5432/taskdb
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      APP_CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      JAVA_OPTS: -XX:MaxRAMPercentage=60
+    volumes:
+      - model-cache:/app/model-cache
+
+volumes:
+  caddy-data:
+  caddy-config:
+  model-cache:

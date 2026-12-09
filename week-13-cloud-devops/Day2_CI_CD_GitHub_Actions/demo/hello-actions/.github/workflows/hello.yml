@@ -1,0 +1,32 @@
+# STEP 2: our first workflow. It only prints things, to see how GitHub Actions works.
+name: Hello Actions                 # the name in the Actions tab
+
+on:                                 # WHEN does it run? (the triggers)
+  push:                             #   on every push, to any branch
+  workflow_dispatch:                #   and with a "Run workflow" button in the Actions tab
+
+jobs:
+  hello:                            # a job id (your choice)
+    runs-on: ubuntu-latest          # a fresh Linux VM from GitHub, deleted after the job
+    steps:
+      - name: Say hello             # a step that runs a shell command
+        run: echo "Hello from a GitHub runner"
+
+      - name: What do we know?      # ${{ ... }} = an expression, filled in by GitHub before the step runs
+        run: |
+          echo "Repository: ${{ github.repository }}"
+          echo "Branch:     ${{ github.ref_name }}"
+          echo "Commit:     ${{ github.sha }}"
+          echo "Started by: ${{ github.actor }}"
+
+      - name: Where am I?           # the VM is EMPTY: no code yet!
+        run: |
+          pwd
+          ls -la
+          java -version
+
+      - name: Get the code          # an ACTION: reusable steps someone else wrote
+        uses: actions/checkout@v6
+
+      - name: Now the code is here
+        run: ls -la

@@ -1,0 +1,5 @@
+### Run it 3 times: "visits" goes up. Restart the container: does it keep counting?
+GET http://localhost:8080/api/hello
+
+### Docker and AWS use this to know the app is alive
+GET http://localhost:8080/actuator/health

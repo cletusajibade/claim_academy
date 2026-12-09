@@ -43,6 +43,17 @@ build/
 .env.*
 !.env.example
 
+!.env.development
+
+# Cloud / DevOps
+*.pem
+*.key
+*.ppk
+.aws/
+deploy/.env
+CLAUDE.local.md
+.claude/settings.local.json
+
 node_modules/
 
 # Teaching notes (kept local, not tracked)

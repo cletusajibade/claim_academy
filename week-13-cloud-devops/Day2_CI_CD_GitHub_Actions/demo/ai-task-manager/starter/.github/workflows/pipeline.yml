@@ -1,0 +1,66 @@
+# =====================================================================
+# Task Manager CI/CD pipeline (Week 13 Day 2)
+#   every push and pull request: API tests + React lint/build, in parallel
+#   push to main, only when BOTH are green: build the 2 Docker images and push them to ghcr.io
+# =====================================================================
+name: CI/CD
+
+# >> TODO A: triggers: push to main, pull_request to main, and the "Run workflow" button
+
+permissions:
+  contents: read                           # least privilege by default; jobs ask for more if needed
+
+concurrency:                               # a new push to the same PR cancels the old, now useless run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ---------- 1. Spring Boot: compile + all tests ----------
+  api-tests:
+    name: API tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v6
+      # >> TODO B1: actions/setup-java@v5 with temurin 17 and the maven cache (cache-dependency-path: api/pom.xml)
+      # >> TODO B2: a step "Build and test" that runs: mvn -B verify
+
+  # ---------- 2. React: lint + type check + production build (already done: read it) ----------
+  web-checks:
+    name: Web lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  # ---------- 3. Docker images → GitHub Container Registry ----------
+  images:
+    name: Docker images
+    # >> TODO C1: run only after BOTH jobs above are green ("needs"),
+    #             and only for pushes to main ("if": not a pull_request, ref is refs/heads/main)
+    runs-on: ubuntu-latest
+    # >> TODO C2: permissions: contents read, packages write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push api + web
+        env:
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ github.sha }}
+        run: |
+          owner=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')   # image names must be lowercase
+          # >> TODO C3: for app in api web: build ghcr.io/$owner/task-manager-$app with 2 tags
+          #             ($TAG and latest) from ./$app, then docker push --all-tags

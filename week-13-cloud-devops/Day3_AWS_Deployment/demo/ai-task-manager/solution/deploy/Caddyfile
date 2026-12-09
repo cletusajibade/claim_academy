@@ -1,0 +1,12 @@
+# Caddy (Week 13 Day 3): HTTPS for our domain with a free Let's Encrypt certificate.
+# Caddy gets the certificate on the first start, renews it before it expires (every ~60 days)
+# and redirects http:// to https://. DNS for {$DOMAIN} must point to this server FIRST.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip
+	# Everything goes to the web container: nginx serves React and forwards /api to the API
+	reverse_proxy web:80
+}

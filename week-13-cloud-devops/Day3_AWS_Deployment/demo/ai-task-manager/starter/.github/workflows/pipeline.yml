@@ -1,0 +1,114 @@
+# =====================================================================
+# Task Manager CI/CD pipeline (Week 13 Day 2)
+#   every push and pull request: API tests + React lint/build, in parallel
+#   push to main, only when BOTH are green: build the 2 Docker images and push them to ghcr.io
+#   then deploy that exact commit to the EC2 server and check it from the internet (Day 3)
+# =====================================================================
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:                       # "Run workflow" button
+
+permissions:
+  contents: read                           # least privilege by default; jobs ask for more if needed
+
+concurrency:                               # a new push to the same PR cancels the old, now useless run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ---------- 1. Spring Boot: compile + all tests (no API key, no database, no Docker needed) ----------
+  api-tests:
+    name: API tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api             # every "run" starts in api/
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      - name: Build and test
+        run: mvn -B verify
+
+  # ---------- 2. React: lint + type check + production build ----------
+  web-checks:
+    name: Web lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci                        # exact versions from package-lock.json
+      - run: npm run lint
+      - run: npm run build                 # tsc -b (type errors fail the build) + vite build
+
+  # ---------- 3. Docker images → GitHub Container Registry (main only, both jobs green) ----------
+  images:
+    name: Docker images
+    needs: [api-tests, web-checks]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write                      # only this job may push images
+    steps:
+      - uses: actions/checkout@v6
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push api + web
+        env:
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ github.sha }}
+        run: |
+          owner=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')   # image names must be lowercase
+          for app in api web; do
+            image="ghcr.io/$owner/task-manager-$app"
+            docker build -t "$image:$TAG" -t "$image:latest" "./$app"
+            docker push --all-tags "$image"
+          done
+
+  # ---------- 4. Deploy to AWS EC2 (Day 3): only after the images of THIS commit exist ----------
+  deploy:
+    name: Deploy to AWS
+    needs: images
+    runs-on: ubuntu-latest
+    environment:                           # Settings → Environments → production: its secrets + variables
+      name: production
+      url: https://${{ vars.DOMAIN }}
+    concurrency:                           # never two deployments at the same time, never cancel one halfway
+      group: production
+      cancel-in-progress: false
+    env:
+      HOST: ${{ vars.EC2_HOST }}           # the Elastic IP (a variable: not secret)
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}   # the .pem file's content (a SECRET)
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+
+      # >> TODO C1: copy deploy/compose.prod.yaml, deploy/Caddyfile and deploy/deploy.sh
+      #             to ec2-user@$HOST:/opt/taskmanager/ with scp (key: ~/.ssh/ec2.pem)
+      # >> TODO C2: over ssh, make deploy.sh executable and run it with THIS commit's SHA
+      # >> TODO C3: smoke test: curl -fsS https://<vars.DOMAIN>/actuator/health
+      #             with --retry 6 --retry-delay 10 --retry-all-errors

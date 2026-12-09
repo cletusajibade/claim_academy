@@ -1,0 +1,9 @@
+# Caddy (Week 13 Day 3): HTTPS for our domain with a free Let's Encrypt certificate.
+# Caddy gets the certificate on the first start, renews it before it expires (every ~60 days)
+# and redirects http:// to https://. DNS for {$DOMAIN} must point to this server FIRST.
+{
+	email {$ACME_EMAIL}
+}
+
+# >> TODO A: a site block for {$DOMAIN} that compresses responses (encode gzip)
+#            and sends EVERYTHING to the web container on port 80 (reverse_proxy)

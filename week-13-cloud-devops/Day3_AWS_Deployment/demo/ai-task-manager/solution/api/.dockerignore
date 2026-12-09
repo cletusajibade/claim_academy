@@ -1,0 +1,6 @@
+# Not sent to Docker when building the image (smaller, faster, no secrets)
+target/
+.idea/
+*.iml
+.env
+*.log

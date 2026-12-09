@@ -1,0 +1,6 @@
+.env
+.env.local
+CLAUDE.local.md
+.claude/settings.local.json
+# SSH keys (AWS key pairs): never in git
+*.pem

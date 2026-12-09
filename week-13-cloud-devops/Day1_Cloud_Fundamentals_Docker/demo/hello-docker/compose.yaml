@@ -1,0 +1,31 @@
+# docker compose up --build   →  http://localhost:8080/api/hello
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hellodb
+      POSTGRES_USER: hello
+      POSTGRES_PASSWORD: localdev
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hello -d hellodb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      GREETING: Hello from Docker Compose
+      DB_URL: jdbc:postgresql://db:5432/hellodb   # "db" = the service name
+      DB_USERNAME: hello
+      DB_PASSWORD: localdev
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
